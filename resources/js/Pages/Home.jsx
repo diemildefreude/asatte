@@ -1,19 +1,21 @@
 import PageHead from '../Components/layout/PageHead';
 import React, { useState, useEffect } from 'react';
 import './Home.css';
-import HeroTilesContainer from '../Components/common/HeroTilesContainer';
+import HeroTilesContainer, { getHeroPostCount } from '../Components/common/HeroTilesContainer';
 import AutoloadTilesContainer from '../Components/common/AutoloadTilesContainer';
 import TileCarousel from '../Components/common/TileCarousel';
 import Layout from '../Components/layout/Layout';
-import { usePage } from '@inertiajs/react';
+import { usePage, useRemember } from '@inertiajs/react';
 import { Category, FetchOrder, getScreenSize, monitorScreenSize } from '../utils/helpers';
 import LogoThreeToneGradientFrameOutlineNamed from '../Components/layout/LogoThreeToneGradientFrameOutlineNamed';
 
-function Home({ heroPosts = [], carouselArchive = [], carouselNews = [], carouselFollowing = [], archivePosts = [] })
+function Home({ carouselArchive = [], carouselNews = [], carouselFollowing = [], archivePosts = [] })
 {        
     const [screenSize, setScreenSize] = useState(getScreenSize());
     const { props } = usePage();
-    const directory = `${props.app_url}/images/`;
+    const initialPosts = Array.isArray(archivePosts) ? archivePosts : (archivePosts?.data || []);
+    const [posts, setPosts] = useRemember(initialPosts, 'home-archivePosts');
+    const heroPostCount = getHeroPostCount(screenSize);
 
     useEffect(() => //check screen size at regular intervals.
     {   
@@ -42,9 +44,7 @@ function Home({ heroPosts = [], carouselArchive = [], carouselNews = [], carouse
         <div className="page-section top-tile-grid">
             <HeroTilesContainer 
                 screenSize={screenSize} 
-                category={Category.Archive}                
-                fetchOrder={FetchOrder.Random}
-                initialPosts={heroPosts}
+                posts={posts}
             />
         </div>
         {carouselNews && carouselNews.length > 0 && (
@@ -68,6 +68,9 @@ function Home({ heroPosts = [], carouselArchive = [], carouselNews = [], carouse
                 fetchOrder={FetchOrder.Random}
                 initialPosts={archivePosts}
                 partialProp={'archivePosts'}
+                sharedPosts={posts}
+                setSharedPosts={setPosts}
+                startIndex={heroPostCount}
             />
         </div>
         </>

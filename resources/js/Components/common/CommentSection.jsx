@@ -41,10 +41,11 @@ function CommentSection({comments, apiRoutePrefix, likeCount, viewCount, canDele
         // 2️⃣ Clean the URL without adding a new history entry
         const params = new URLSearchParams(parsed.search);
         params.delete("comment_id");
+        const queryStr = params.toString();
         window.history.replaceState(
-            null,
+            window.history.state,
             "",
-            `${parsed.pathname}?${params.toString()}#comment-${index}`
+            `${parsed.pathname}${queryStr ? `?${queryStr}` : ''}#comment-${index}`
         );
     }, [commentId, comments]);
 

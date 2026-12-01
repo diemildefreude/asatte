@@ -154,7 +154,7 @@ export function scrollToElement (currentUrl, id, replaceState=true)
     const newUrl = `${currentUrl}#${id}`;
     if(replaceState)
     {
-        window.history.replaceState(null, "", newUrl); // updates URL hash without reloading
+        window.history.replaceState(window.history.state, "", newUrl); // updates URL hash without reloading
     }
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 };
@@ -871,6 +871,10 @@ export function getNextFetchIndex(fetchedPosts, fetchOrder)
 }
 export function getScreenSize()
 {    
+    if (typeof window === 'undefined') {
+        return ScreenSize.Wide;
+    }
+
     const NARROW_SCREEN_BREAKPOINT = 1;
     const SMALL_SCREEN_BREAKPOINT = 600;
     const MID_SCREEN_BREAKPOINT = 950;

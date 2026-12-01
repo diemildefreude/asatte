@@ -67,13 +67,9 @@
         }
         useEffect(() =>
         {
-            if(!post) return;
-            router.post(`/posts/${post.id}/record-view`, {}, {
-                preserveScroll: true,
-                preserveState: true,
-                replace: true
-            });
-        },[post.id]);
+            if(!post?.id) return;
+            window.axios.post(`/posts/${post.id}/record-view`).catch(() => {});
+        },[post?.id]);
 
         useEffect(() => //with this param in the URL, the iframe loads right away, if there is one.
         {

@@ -68,6 +68,13 @@ function WebsiteIframe({url, isPopout=false})
                 role="region"
                 aria-label="Embedded website viewer. Press F to enter fullscreen, or Escape to exit fullscreen."
             >
+                <iframe src={secureUrl}
+                    title="Embedded website"
+                    allow="camera *; microphone *; fullscreen *; autoplay *"
+                    onLoad={() => setIsLoading(false)}
+                    onError={() => setIsLoading(false)}
+                >
+                </iframe>
                 {
                     !isPopout && isLoading && (
                         <LogoSpikedClean
@@ -76,13 +83,6 @@ function WebsiteIframe({url, isPopout=false})
                         />
                     )
                 }
-                <iframe src={secureUrl}
-                    title="Embedded website"
-                    allow="camera *; microphone *; fullscreen *; autoplay *"
-                    onLoad={() => setIsLoading(false)}
-                    onError={() => setIsLoading(false)}
-                >
-                </iframe>
                 {    
                     !isPopout && ( 
                     <div

@@ -9,6 +9,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Post extends Model
 {
     use HasFactory;
+
+    public const TILE_COLUMNS = [
+        'id',
+        'user_id',
+        'slug',
+        'title',
+        'subtitle',
+        'is_news',
+        'is_private',
+        'is_draft',
+        'is_hidden_by_admin',
+        'website',
+        'post_iframe_enabled',
+        'popout_iframe_enabled',
+        'gallery_image_urls',
+        'created_at',
+    ];
+
     protected $fillable =
     [
         'slug',

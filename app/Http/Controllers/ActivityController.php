@@ -50,12 +50,13 @@ class ActivityController extends Controller
         {
             PostView::create($fields);
             $post->increment('view_count');
-            return back();
         }
-        else
-        {
-            return back();
+
+        if ($request->expectsJson() || ($request->ajax() && !$request->header('X-Inertia'))) {
+            return response()->noContent();
         }
+
+        return back();
     }
     public function toggleLike(Post $post, Request $request)
     {

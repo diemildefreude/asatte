@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, router, usePage, useRemember } from '@inertiajs/react';
+import { router, usePage, useRemember } from '@inertiajs/react';
 import axios from 'axios';
 import './TilesContainer.css';
 import Tile from './Tile';
-import { ScreenSize, checkIfFetchNeeded, Category, FetchOrder, addFetchedPostsToExcludes } from '../../utils/helpers';
+import { ScreenSize, checkIfFetchNeeded, Category, FetchOrder } from '../../utils/helpers';
+
 const postsPerRow = {
     [ScreenSize.Nothing]: 0,
     [ScreenSize.Narrow]: 1,
@@ -11,6 +12,50 @@ const postsPerRow = {
     [ScreenSize.Mid]: 3,
     [ScreenSize.Wide]: 4
 };
+
+// Keep remembered history.state small by retaining only fields used by Tile
+const toLeanTilePost = (post) => {
+    if (!post || typeof post !== 'object') return post;
+    return {
+        id: post.id,
+        user_id: post.user_id,
+        slug: post.slug,
+        title: post.title,
+        subtitle: post.subtitle,
+        is_news: post.is_news,
+        is_private: post.is_private,
+        is_draft: post.is_draft,
+        is_hidden_by_admin: post.is_hidden_by_admin,
+        website: post.website,
+        post_iframe_enabled: post.post_iframe_enabled,
+        popout_iframe_enabled: post.popout_iframe_enabled,
+        gallery_image_urls: post.gallery_image_urls,
+        created_at: post.created_at,
+        user: post.user
+            ? {
+                id: post.user.id,
+                username: post.user.username,
+                avatar: post.user.avatar,
+                member_type: post.user.member_type,
+            }
+            : post.user,
+    };
+};
+
+function useOptionalRemember(initialValue, key, enabled = true) {
+    const [state, setState] = useState(() => {
+        if (!enabled) return initialValue;
+        const restored = router.restore(key);
+        return restored !== undefined ? restored : initialValue;
+    });
+
+    useEffect(() => {
+        if (!enabled) return;
+        router.remember(state, key);
+    }, [state, key, enabled]);
+
+    return [state, setState];
+}
 
 function AutoloadTilesContainer({
     screenSize,
@@ -24,10 +69,14 @@ function AutoloadTilesContainer({
     initialPosts = null,
     partialProp = 'archivePosts',
     loadOnScroll = true,
-    maxItems = null
+    maxItems = null,
+    sharedPosts = null,
+    setSharedPosts = null,
+    startIndex = 0
 }) {
-    const { props, component, version } = usePage();
+    const { props, component, version, url } = usePage();
     const serverPartial = props[partialProp];
+    const isControlled = Array.isArray(sharedPosts) && typeof setSharedPosts === 'function';
 
     const normalize = (p) => {
         if (!p) return [];
@@ -36,18 +85,26 @@ function AutoloadTilesContainer({
         return [];
     };
 
-    const initialFromServer = initialPosts ? (initialPosts.data && Array.isArray(initialPosts.data) ? initialPosts.data : (Array.isArray(initialPosts) ? initialPosts : [])) : normalize(serverPartial);
-    const initialDisplayed = initialFromServer;
+    const initialFromServer = initialPosts
+        ? (initialPosts.data && Array.isArray(initialPosts.data) ? initialPosts.data : (Array.isArray(initialPosts) ? initialPosts : []))
+        : normalize(serverPartial);
+    const leanInitialDisplayed = initialFromServer.map(toLeanTilePost);
 
-    const initialAreNoMore = (isSearch && !searchTerm) || (initialFromServer.length === 0);
-    const { url } = usePage();
+    const initialAreNoMore = (isSearch && !searchTerm) || (isControlled ? sharedPosts.length === 0 : initialFromServer.length === 0);
     const pathname = typeof window !== 'undefined' ? window.location.pathname : new URL(url, 'http://localhost').pathname;
     const rememberKey = `${partialProp}-${pathname}${searchTerm ? '-' + searchTerm : ''}`;
-    
-    const [posts, setPosts] = useRemember(initialDisplayed || [], `posts-${rememberKey}`);
+
+    const [internalPosts, setInternalPosts] = useOptionalRemember(
+        leanInitialDisplayed,
+        `posts-${rememberKey}`,
+        !isControlled
+    );
+    const posts = isControlled ? sharedPosts : internalPosts;
+    const setPosts = isControlled ? setSharedPosts : setInternalPosts;
+
     const [areNoMorePosts, setAreNoMorePosts] = useRemember(initialAreNoMore, `noMore-${rememberKey}`);
 
-    const getPostAmount = useCallback((currentSize) => { return postsPerRow[currentSize] }, []);
+    const getPostAmount = useCallback((currentSize) => { return postsPerRow[currentSize] ?? 0; }, []);
 
     const prevScreenSizeRef = useRef(ScreenSize.Nothing);
     const fetchedScreenSizeRef = useRef(ScreenSize.Nothing);
@@ -58,6 +115,12 @@ function AutoloadTilesContainer({
     const isFetchingOnWidthChange = useRef(false);
     const pendingRequestRef = useRef(null);
 
+    useEffect(() => {
+        fetchExcludesRef.current = posts.map(p => p.id);
+    }, [posts]);
+
+    const visibleSourcePosts = startIndex > 0 ? posts.slice(startIndex) : posts;
+
     const requestNext = useCallback((kind = 'scroll', amountOverride = null) => {
         if (isSearch && searchTerm.length < 2) {
             setAreNoMorePosts(true);
@@ -67,6 +130,8 @@ function AutoloadTilesContainer({
         if (isFetchingOnScroll.current || isFetchingOnWidthChange.current) return;
 
         const amount = amountOverride ?? getPostAmount(screenSize);
+        if (amount <= 0) return;
+
         const query = { amount };
         if (isSearch && searchTerm) query.q = searchTerm;
         if (fetchOrder === FetchOrder.Random) {
@@ -93,7 +158,7 @@ function AutoloadTilesContainer({
         }).then(response => {
             if (!response.data || !response.data.props) return;
             const partial = response.data.props[partialProp];
-            
+
             const isPaginator = partial && partial.data && Array.isArray(partial.data);
             let newItems = [];
             if (isPaginator) {
@@ -111,21 +176,25 @@ function AutoloadTilesContainer({
 
             if (newItems.length === 0) {
                 setAreNoMorePosts(true);
-            } 
-            else 
+            }
+            else
             {
+                const leanItems = newItems.map(toLeanTilePost);
+                if (fetchOrder === FetchOrder.Random) {
+                    const excludeSet = new Set(fetchExcludesRef.current);
+                    leanItems.forEach((p) => excludeSet.add(p.id));
+                    fetchExcludesRef.current = Array.from(excludeSet);
+                }
                 setPosts((prev) => {
                     const existingIds = new Set(prev.map(p => p.id));
-                    const filtered = newItems.filter(p => !existingIds.has(p.id));
-                    if (fetchOrder === FetchOrder.Random) {
-                        fetchExcludesRef.current = addFetchedPostsToExcludes(filtered, fetchExcludesRef.current);
-                    }
+                    const filtered = leanItems.filter(p => !existingIds.has(p.id));
+                    if (filtered.length === 0) return prev;
                     return [...prev, ...filtered];
                 });
             }
 
             // Mark that we've fetched for this screen size when resize-triggered
-            if (kind === 'resize') 
+            if (kind === 'resize')
             {
                 fetchedScreenSizeRef.current = screenSize;
             }
@@ -141,9 +210,9 @@ function AutoloadTilesContainer({
             isFetchingOnScroll.current = false;
             isFetchingOnWidthChange.current = false;
         });
-    }, [getPostAmount, screenSize, areNoMorePosts, fetchOrder, isSearch, searchTerm, partialProp, component]);
+    }, [getPostAmount, screenSize, areNoMorePosts, fetchOrder, isSearch, searchTerm, partialProp, component, version, setPosts, setAreNoMorePosts]);
 
-    const handleScroll = useCallback(() => 
+    const handleScroll = useCallback(() =>
     {
         if (!loadOnScroll) return;
         const yThreshold = document.documentElement.scrollHeight * 0.95;
@@ -159,6 +228,15 @@ function AutoloadTilesContainer({
         const scrollInterval = setInterval(handleScroll, 200);
         return () => { clearInterval(scrollInterval); };
     }, [handleScroll, loadOnScroll]);
+
+    // If shared posts all fit into the hero slice (e.g. small dataset or widened viewport),
+    // trigger a fetch so explore either populates or transitions cleanly to "no posts to load."
+    useEffect(() => {
+        if (!loadOnScroll || areNoMorePosts) return;
+        if (startIndex > 0 && visibleSourcePosts.length === 0 && posts.length > 0) {
+            requestNext('scroll');
+        }
+    }, [loadOnScroll, areNoMorePosts, startIndex, visibleSourcePosts.length, posts.length, requestNext]);
 
     // Handle width changes to top-up the grid (only after initial mount)
     useEffect(() => {
@@ -180,7 +258,7 @@ function AutoloadTilesContainer({
         if (!shouldFetch) return;
 
         const ppr = getPostAmount(screenSize);
-        const missing = posts.length < ppr ? (ppr - posts.length) : 0;
+        const missing = visibleSourcePosts.length < ppr ? (ppr - visibleSourcePosts.length) : 0;
         if (missing <= 0) return;
 
         // For paginated endpoints, avoid top-up fetches (they use page-based pagination and may return large pages).
@@ -188,20 +266,16 @@ function AutoloadTilesContainer({
 
         // For random fetches we can request only the missing amount
         requestNext('resize', missing);
-    }, [screenSize, posts, getPostAmount, isSearch, searchTerm, areNoMorePosts, requestNext, fetchOrder, loadOnScroll]);
-
-    // The useEffect listening to props has been removed as axios directly handles responses.
-
-    // No client-side caching; always start fresh on load.
+    }, [screenSize, visibleSourcePosts.length, getPostAmount, isSearch, searchTerm, areNoMorePosts, requestNext, fetchOrder, loadOnScroll, setAreNoMorePosts]);
 
     const ppr = getPostAmount(screenSize);
-    let displayAmount = Math.floor(posts.length / ppr) * ppr;
-    displayAmount = (displayAmount === 0 || areNoMorePosts) ? posts.length : displayAmount;
-    let postsToDisplay = posts;
+    let displayAmount = ppr > 0 ? Math.floor(visibleSourcePosts.length / ppr) * ppr : 0;
+    displayAmount = (displayAmount === 0 || areNoMorePosts) ? visibleSourcePosts.length : displayAmount;
+    let postsToDisplay = visibleSourcePosts;
     if (!loadOnScroll && maxItems) {
-        postsToDisplay = posts.length > 0 ? posts.slice(0, maxItems[screenSize] || posts.length) : posts;
+        postsToDisplay = visibleSourcePosts.length > 0 ? visibleSourcePosts.slice(0, maxItems[screenSize] || visibleSourcePosts.length) : visibleSourcePosts;
     } else {
-        postsToDisplay = posts.length > ppr ? posts.slice(0, displayAmount) : posts;
+        postsToDisplay = (ppr > 0 && visibleSourcePosts.length > ppr) ? visibleSourcePosts.slice(0, displayAmount) : visibleSourcePosts;
     }
 
     return (

@@ -57,7 +57,7 @@ function Tile({post, isSliderDraggedPointerUp, user=null, isDashboard=false, siz
             )                            
         }            
             <div className="info-panel">    
-                <Link href={isDashboard ? `${props.app_url}/dashboard/edit-post/${post.slug}` : getPostUrl(post, true)} 
+                <Link href={isDashboard ? `/dashboard/edit-post/${post.slug}` : getPostUrl(post, true)} 
                     className='tile-image-link'
                     onClick={handleLinkClick} 
                     draggable="false"

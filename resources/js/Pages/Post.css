@@ -512,12 +512,12 @@ button.likers-dialog-close
 .website-iframe.iframe-container .website-iframe-loading-logo
 {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(140px, 35%);
+    bottom: 12px;
+    left: 15px;
+    width: 64px;
     height: auto;
     color: var(--dark-purple);
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.85));
     pointer-events: none;
     animation: website-iframe-logo-fade 1.8s ease-in-out infinite;
 }
