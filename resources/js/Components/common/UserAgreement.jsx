@@ -41,7 +41,7 @@ function UserAgreement({onAgreeChange, onHumanChange, onRobotChange,
     </div>    
     {            
         !isSocialLogin && (<>
-            <CheckboxField name="user-agree"
+            <CheckboxField name="user-robot"
                 label="I am a robot"
                 value={robotVal}
                 onChange={onRobotChange}

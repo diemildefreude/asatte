@@ -31,7 +31,7 @@ function Registration()
         birthdate: '',
         website: '',
         is_user_human: false,
-        is_user_robot: true,
+        is_user_robot: false,
         login_type: null,
         user_agrees: false,
     });
