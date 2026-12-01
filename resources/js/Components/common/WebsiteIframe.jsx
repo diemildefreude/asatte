@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from "react";
+import LogoSpikedClean from "../layout/LogoSpikedClean";
 
 function WebsiteIframe({url, isPopout=false})
 {
@@ -7,6 +8,12 @@ function WebsiteIframe({url, isPopout=false})
     const secureUrl = url
         ? url.trim().replace(/^http:\/\//i, 'https://').replace(/^(?!https?:\/\/)/i, 'https://')
         : '';
+    const [isLoading, setIsLoading] = useState(Boolean(secureUrl));
+
+    useEffect(() => 
+    {
+        setIsLoading(Boolean(secureUrl));
+    }, [secureUrl]);
 
     const toggleFullscreen = () => 
     {
@@ -61,9 +68,19 @@ function WebsiteIframe({url, isPopout=false})
                 role="region"
                 aria-label="Embedded website viewer. Press F to enter fullscreen, or Escape to exit fullscreen."
             >
+                {
+                    !isPopout && isLoading && (
+                        <LogoSpikedClean
+                            className="website-iframe-loading-logo"
+                            aria-hidden="true"
+                        />
+                    )
+                }
                 <iframe src={secureUrl}
                     title="Embedded website"
                     allow="camera *; microphone *; fullscreen *; autoplay *"
+                    onLoad={() => setIsLoading(false)}
+                    onError={() => setIsLoading(false)}
                 >
                 </iframe>
                 {    

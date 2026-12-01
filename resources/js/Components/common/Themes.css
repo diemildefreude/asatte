@@ -481,6 +481,10 @@ body:has(.post.noir, .public-profile.noir) .yellow-gradient-background .notice
 {
     color: rgb(116, 116, 116);
 }
+body:has(.post.noir) .website-iframe.iframe-container .website-iframe-loading-logo
+{
+    color: black;
+}
 @media (min-width: 800px)
 {
     body:has(.post.noir, .public-profile.noir) button:not(.button-link, .like-button):enabled:hover,

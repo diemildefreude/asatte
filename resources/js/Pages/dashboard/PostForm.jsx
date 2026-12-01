@@ -694,7 +694,7 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
                             <div className="details-list">
                                 <CheckboxField
                                     name="post_iframe"
-                                    label="enable post iframe"
+                                    label="enable post embed"
                                     value={data.post_iframe_enabled}
                                     onChange={(e) => {setHasChanged(true); setData('post_iframe_enabled', e.target.checked)}}
                                     disabled={isSubmitting}
@@ -702,7 +702,7 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
                                 />
                                 <CheckboxField
                                     name="popout_iframe"
-                                    label="enable popout iframe"
+                                    label="enable popout embed"
                                     value={data.popout_iframe_enabled}
                                     onChange={(e) => {setHasChanged(true); setData('popout_iframe_enabled', e.target.checked)}}
                                     disabled={isSubmitting}

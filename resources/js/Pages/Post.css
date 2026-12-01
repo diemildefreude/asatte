@@ -62,6 +62,10 @@
     justify-content: space-between;
     align-items: end;
 }
+.touch-device .main-image-button span
+{
+    text-shadow: 1px 1px black;
+}
 .info-panel .button-link
 {
     font-size: 1.5em;
@@ -503,5 +507,28 @@ button.likers-dialog-close
         margin: 0 0 1rem;
         width: 100%;
         height: 85vh;
+    }
+}
+.website-iframe.iframe-container .website-iframe-loading-logo
+{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(140px, 35%);
+    height: auto;
+    color: var(--dark-purple);
+    pointer-events: none;
+    animation: website-iframe-logo-fade 1.8s ease-in-out infinite;
+}
+@keyframes website-iframe-logo-fade
+{
+    0%, 100%
+    {
+        opacity: 1;
+    }
+    50%
+    {
+        opacity: 0;
     }
 }
