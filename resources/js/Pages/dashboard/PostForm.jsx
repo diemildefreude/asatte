@@ -686,7 +686,7 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
                             isInline={true}
                             classes="inline-form-field"
                             error={errors.website}
-                            labelTitle="You can also use this for any URL related to the work. If you do not want it viewable within the post, turn off 'enable post embed below' in the advanced settings below."
+                            labelTitle="You can use this for any URL related to the work. If you do not want it viewable within the post, uncheck 'enable post embed' below."
                             onErrorUpdate={(id, msg) => msg ? setError(id, msg) : clearErrors(id)}
                         />
                         <CheckboxField
