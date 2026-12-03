@@ -119,9 +119,9 @@ class UserController extends Controller
             'archivePosts' => $posts
         ]);
     }
-    public function following(Request $request, User $user = null)
+    public function following(Request $request)
     {
-        $user = $user ?? $request->user();
+        $user = $request->user();
         if (!$user) {
             abort(404);
         }
@@ -135,13 +135,12 @@ class UserController extends Controller
             
         return \Inertia\Inertia::render('Following', [
             'usersList' => $paginator,
-            'memberProp' => $user
         ]);
     }
 
-    public function followers(Request $request, User $user = null)
+    public function followers(Request $request)
     {
-        $user = $user ?? $request->user();
+        $user = $request->user();
         if (!$user) {
             abort(404);
         }
@@ -155,7 +154,6 @@ class UserController extends Controller
             
         return \Inertia\Inertia::render('Followers', [
             'usersList' => $paginator,
-            'memberProp' => $user
         ]);
     }
 }

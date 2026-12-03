@@ -686,20 +686,20 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
                             isInline={true}
                             classes="inline-form-field"
                             error={errors.website}
-                            labelTitle="You can also use this for any URL related to the work. If you do not want it viewable within the post, turn off 'enable post iframe' in the advanced settings below."
+                            labelTitle="You can also use this for any URL related to the work. If you do not want it viewable within the post, turn off 'enable post embed below' in the advanced settings below."
                             onErrorUpdate={(id, msg) => msg ? setError(id, msg) : clearErrors(id)}
                         />
+                        <CheckboxField
+                                name="post_iframe"
+                                label="enable post embed"
+                                value={data.post_iframe_enabled}
+                                onChange={(e) => {setHasChanged(true); setData('post_iframe_enabled', e.target.checked)}}
+                                disabled={isSubmitting}
+                                labelTitle="Allows your website to be viewed inside the post."
+                            />
                         <details>
                             <summary className="main-label">web art: advanced settings</summary>
-                            <div className="details-list">
-                                <CheckboxField
-                                    name="post_iframe"
-                                    label="enable post embed"
-                                    value={data.post_iframe_enabled}
-                                    onChange={(e) => {setHasChanged(true); setData('post_iframe_enabled', e.target.checked)}}
-                                    disabled={isSubmitting}
-                                    labelTitle="Allows your website to be viewed inside the post."
-                                />
+                            <div className="details-list">                                
                                 <CheckboxField
                                     name="popout_iframe"
                                     label="enable popout embed"

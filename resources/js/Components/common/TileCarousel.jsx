@@ -3,7 +3,7 @@ import './Carousel.css';
 import CarouselContainer from './CarouselContainer';
 import Tile from './Tile';
 
-function TileCarousel({ size, title = "", posts = []})
+function TileCarousel({ size, title = "", posts = [], titleLink = null})
 {
     return (
         posts?.length > 0 ?
@@ -11,6 +11,7 @@ function TileCarousel({ size, title = "", posts = []})
             <>                
                 <CarouselContainer className={"carousel-container-container"}
                     heading={title}
+                    headingLink={titleLink}
                     size={size}
                     isTileCarousel={true}>
                 {

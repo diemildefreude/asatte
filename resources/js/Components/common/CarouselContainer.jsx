@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import './Carousel.css';
+import { Link } from '@inertiajs/react';
 
 class Point
 {
@@ -16,7 +17,7 @@ class Point
     }        
 }
 
-function CarouselContainer({size, className, heading, children})
+function CarouselContainer({size, className, heading, headingLink, children})
 {
     const outerWrapperRef = useRef(null);
     const sliderContainerRef = useRef(null);
@@ -386,7 +387,12 @@ function CarouselContainer({size, className, heading, children})
     
 
     return (<>
-        {heading && <h2 className='carousel-heading'>{heading}</h2>}
+        {heading && (
+            headingLink ? (
+            <h2 className='carousel-heading'>
+                <Link href={headingLink} className='heading-link'>{heading}</Link></h2>)
+            :(<h2 className='carousel-heading'>{heading}</h2>)
+        )}
         <div className={className} ref={outerWrapperRef}>
             <div className={"carousel-container " + size}
                 ref={sliderContainerRef}

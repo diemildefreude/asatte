@@ -183,6 +183,7 @@ Route::get('/dashboard/liked-posts', [App\Http\Controllers\PostController::class
 Route::get('/dashboard/comments', [App\Http\Controllers\CommentController::class, 'index'])->middleware('auth')->name('dashboard.comments');
 Route::get('/dashboard/notifications', [App\Http\Controllers\ActivityController::class, 'notifications'])->middleware('auth')->name('dashboard.notifications');
 Route::get('/dashboard/following', [App\Http\Controllers\UserController::class, 'following'])->middleware('auth')->name('dashboard.following');
+Route::get('/dashboard/following-posts', [App\Http\Controllers\DashboardController::class, 'followingPosts'])->middleware('auth')->name('dashboard.followingPosts');
 Route::get('/dashboard/followers', [App\Http\Controllers\UserController::class, 'followers'])->middleware('auth')->name('dashboard.followers');
 
 Route::get('/dashboard/mail', [App\Http\Controllers\DMController::class, 'index'])->middleware('auth')->name('dashboard.mail.index');
@@ -244,8 +245,6 @@ Route::middleware('auth')->group(function () {
 Route::get('/{username}', [App\Http\Controllers\UserController::class, 'user'])->name('user.profile');
 Route::get('/{username}/profile', [App\Http\Controllers\UserController::class, 'user']);
 Route::get('/{username}/posts', [App\Http\Controllers\UserController::class, 'posts'])->name('user.posts');
-Route::get('/{username}/following', [App\Http\Controllers\UserController::class, 'following'])->name('user.following');
-Route::get('/{username}/followers', [App\Http\Controllers\UserController::class, 'followers'])->name('user.followers');
 
 // Fallback user post route
 Route::get('/{username}/{slug}', [App\Http\Controllers\PostController::class, 'show'])->name('posts.show');

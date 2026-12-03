@@ -23,7 +23,8 @@ function LoadItems({
   fetchAmount = 10,
   headingText = "",
   viewAllLink = "",
-  headerClasses= ""
+  headerClasses= "",
+  emptyMessage= ""
 }) 
 {
   const { props } = usePage();
@@ -69,6 +70,9 @@ function LoadItems({
 
   return (
     <div className="items-heading-container">
+      {(totalCount === 0 && emptyMessage) && (
+        <h3 className="centered-content notice">{emptyMessage}</h3>
+      )}
       {isFullPage && (
         <Paginator
           itemsPerPage={fetchAmount}

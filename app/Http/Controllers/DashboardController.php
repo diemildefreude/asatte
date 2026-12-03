@@ -149,6 +149,38 @@ class DashboardController extends Controller
         ]);
     }
 
+    public function followingPosts(Request $request)
+    {
+        $user = $request->user();
+        $amount = 12;
+        $page = 1;
+        if ($request->header('X-Inertia-Partial-Data')) {
+            $page = intval($request->query('page', 1));
+        }
+
+        $followingIds = $user->following()->pluck('users.id');
+
+        if ($followingIds->isEmpty()) {
+            $posts = [];
+        } else {
+            $posts = Post::select(Post::TILE_COLUMNS)
+                ->with(['user:id,username,avatar,member_type'])
+                ->whereHas('user', fn($q) => $q->whereNull('profile_hidden_at'))
+                ->whereIn('user_id', $followingIds)
+                ->where('is_news', false)
+                ->where('is_private', false)
+                ->where('is_hidden_by_admin', false)
+                ->where('is_draft', false)
+                ->latest()
+                ->paginate($amount, ['*'], 'page', $page)
+                ->withQueryString();
+        }
+
+        return Inertia::render('dashboard/FollowingPosts', [
+            'followingPosts' => $posts,
+        ]);
+    }
+
     public function newsPosts(Request $request)
     {
         $user = $request->user();

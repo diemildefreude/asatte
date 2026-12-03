@@ -851,3 +851,13 @@ button, .link-button
 {
     cursor:help;
 }
+.heading-link:link, .heading-link:visited
+{
+    text-decoration: none;
+    color:white;
+}
+.heading-link:hover
+{
+    text-decoration: underline;
+    color:white;
+}

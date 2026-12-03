@@ -543,7 +543,6 @@ body:has(.post.noir) .website-iframe.iframe-container .website-iframe-loading-lo
     }
     body:has(.post.noir, .public-profile.noir) .content:not(.touch-device) .main-info-box button:not(.like-button):enabled:hover
     {
-        background: transparent;
         color: black;
     }
 }

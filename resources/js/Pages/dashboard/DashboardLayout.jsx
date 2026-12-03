@@ -5,7 +5,7 @@ import '../DashboardProfile.css';
 import { MemberType } from '../../utils/helpers';
 import Layout from '../../Components/layout/Layout';
 
-function DashboardLayout({ currentTab, headerText, children, headerHasMargin=true})
+function DashboardLayout({ currentTab, headerText, children, headerTooltip="", headerHasMargin=true})
 {
     const page = usePage();
     const user = page.props?.auth?.user ?? null;
@@ -222,7 +222,7 @@ function DashboardLayout({ currentTab, headerText, children, headerHasMargin=tru
                     {
                         headerText && (    
                             <div className={headerClasses}>
-                                <h1>{headerText}</h1>   
+                                <h1 title={headerTooltip}>{headerText}</h1>   
                             </div>
                         )
                     }

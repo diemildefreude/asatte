@@ -49,12 +49,12 @@ function Home({ carouselArchive = [], carouselNews = [], carouselFollowing = [],
         </div>
         {carouselNews && carouselNews.length > 0 && (
             <div className="page-section carousel">
-                <TileCarousel size="small" title="news:" posts={carouselNews} />
+                <TileCarousel size="small" title="news:" titleLink="/news" posts={carouselNews} />
             </div>
         )}
         {carouselFollowing && carouselFollowing.length > 0 && (
             <div className="page-section carousel">
-                <TileCarousel size="small" title="users you follow:" posts={carouselFollowing} />
+                <TileCarousel size="small" title="users you follow:" titleLink="/dashboard/following-posts" posts={carouselFollowing} />
             </div>
         )}        
         {/* <div className="page-section carousel">
