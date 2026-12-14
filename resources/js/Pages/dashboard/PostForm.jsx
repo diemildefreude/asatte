@@ -9,7 +9,8 @@ import { addImageDragListeners, Category, dehydrateEditorImagePaths, formatSlug,
     getImageUrlFromFile, getVideoEmbedUrl, hydrateEditorImagePaths, isAlphaDash, isUrl, 
     MemberType, PageTheme, processEditorImages, resizeImage, setIsReorderingFields } from '../../utils/helpers';
 
-const IMAGE_LIMIT=6;
+const DEFAULT_GALLERY_IMAGE_LIMIT = 6;
+const PRIVILEGED_GALLERY_IMAGE_LIMIT = 15;
 
 const createInitialImageFields = (post=null, user, postUrl, appUrl) => 
 {
@@ -53,6 +54,11 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
 {
     const { props } = usePage();
     const appUrl = props.app_url;
+    const activeUser = user ?? props?.auth?.user;
+    const galleryImageLimit =
+        activeUser?.member_type === MemberType.Webmaster || activeUser?.member_type === MemberType.Admin
+            ? PRIVILEGED_GALLERY_IMAGE_LIMIT
+            : DEFAULT_GALLERY_IMAGE_LIMIT;
     const hydratedStatement = post?.statement ? hydrateEditorImagePaths(post.statement, appUrl) : null;
     
     const { data, setData, errors, setError, clearErrors } = useForm({
@@ -509,13 +515,13 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
     const handleAddImage = useCallback(() =>
     {
         clearErrors('general');
-        if(imageFields.length >= IMAGE_LIMIT) {
-            setError('general', "Max amount of images is 6. Input truncated.");
+        if(imageFields.length >= galleryImageLimit) {
+            setError('general', `Max amount of gallery images is ${galleryImageLimit}. Input truncated.`);
             return;
         }        
         setImageFields(prev => [...prev, { index: prev.length, image: null, alt: "", value: null, type: 'new' }]);
         setHasChanged(true);
-    },[imageFields.length, setError, clearErrors]);
+    },[imageFields.length, galleryImageLimit, setError, clearErrors]);
 
     const onImageChange = useCallback((index, file, imageUrl) =>
     {
@@ -553,16 +559,16 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
         {
             let combined = [...prev, ...newFields];
             let reindexed = combined.map((f, i) => ({ ...f, index: i}));
-            if(reindexed.length >= IMAGE_LIMIT)
+            if(reindexed.length > galleryImageLimit)
             {
-                localErr = (localErr ? localErr + ' ' : '') + "Max amount of images is 6.";
-                reindexed = reindexed.slice(0, IMAGE_LIMIT);
+                localErr = (localErr ? localErr + ' ' : '') + `Max amount of gallery images is ${galleryImageLimit}.`;
+                reindexed = reindexed.slice(0, galleryImageLimit);
             }
             if(localErr) setError('general', localErr);
             return reindexed;
         });      
         setHasChanged(true);  
-    },[clearErrors, setError]);
+    },[clearErrors, setError, galleryImageLimit]);
 
     useEffect(() =>
     {
@@ -810,7 +816,7 @@ function PostForm({isCreateForm=true, post=null, user, category=Category.Archive
                                     <label className="main-label">gallery images*</label>
                                     <span className="button-container">
                                         <button className="small-but" type="button" onClick={handleAddImage}
-                                            disabled={isSubmitting || imageFields.length >= IMAGE_LIMIT}
+                                            disabled={isSubmitting || imageFields.length >= galleryImageLimit}
                                         >
                                             +
                                         </button>

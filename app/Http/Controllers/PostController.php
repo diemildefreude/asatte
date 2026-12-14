@@ -20,6 +20,16 @@ use Illuminate\Validation\Rule;
 
 class PostController extends Controller
 {
+    private const DEFAULT_GALLERY_IMAGE_LIMIT = 6;
+    private const PRIVILEGED_GALLERY_IMAGE_LIMIT = 15;
+
+    private function getGalleryImageLimit(User $user): int
+    {
+        return in_array($user->member_type, [MemberType::Webmaster, MemberType::Admin], true)
+            ? self::PRIVILEGED_GALLERY_IMAGE_LIMIT
+            : self::DEFAULT_GALLERY_IMAGE_LIMIT;
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -272,10 +282,12 @@ class PostController extends Controller
         ]);
         $slug = $validatedSlugArray['slug'];
 
+        $maxGalleryImages = $this->getGalleryImageLimit($user);
+
         $request->validate
         ([            
             'statement' => ['required', 'string'],//'json'],
-            'gallery_images' => ['array'], // must be an array
+            'gallery_images' => ['array', 'max:' . $maxGalleryImages], // must be an array
             'gallery_images.*.alt' => ['nullable', 'string', 'max:255'],
             'gallery_images.*.file' => ['nullable', 'file', 'image', 'mimes:png,jpeg,jpg,webp,bmp', 'max:2048'], // 2MB limit
             'gallery_images.*.url' => ['nullable', 'string'],
@@ -283,6 +295,7 @@ class PostController extends Controller
             'source_code' => ['string', 'max:255', 'nullable'],
         ],
             [
+            'gallery_images.max' => "Max amount of gallery images is {$maxGalleryImages}.",
             'gallery_images.*.file.image' => 'Each uploaded file must be an image.',
         ]);       
         
@@ -719,9 +732,11 @@ class PostController extends Controller
         }
 
         $postUrl = $post->slug;        
+        $maxGalleryImages = $this->getGalleryImageLimit($user);
+
         $request->validate([
             'statement' => ['required', 'string'],
-            'gallery_images' => ['array'], // must be an array
+            'gallery_images' => ['array', 'max:' . $maxGalleryImages], // must be an array
             'gallery_images.*.alt' => ['nullable', 'string', 'max:255'],
             'gallery_images.*.file' => ['nullable', 'file', 'image', 'mimes:png,jpeg,jpg,webp,bmp', 'max:2048'], // 2MB limit
             'gallery_images.*.url' => ['nullable', 'string'],
@@ -729,6 +744,7 @@ class PostController extends Controller
             'source_code' => ['string', 'max:255', 'nullable'],
         ],
             [
+            'gallery_images.max' => "Max amount of gallery images is {$maxGalleryImages}.",
             'gallery_images.*.file.image' => 'Each uploaded file must be an image.',
         ]);       
         
