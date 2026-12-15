@@ -777,11 +777,17 @@ button, .link-button
     /* border: 1px solid var(--grey-yellow); */
 }
 .article-text img[style*="float: left"],
-.article-text img[style*="float:left"] {
+.article-text img[style*="float:left"], 
+.article-text iframe[style*="float: left"],
+.article-text iframe[style*="float:left"] 
+{
     margin: 0 0.5em 0.5em 0 ;
 }
 .article-text img[style*="float: right"],
-.article-text img[style*="float:right"] {
+.article-text img[style*="float:right"], 
+.article-text iframe[style*="float: right"],
+.article-text iframe[style*="float:right"] 
+{
     margin: 0 0 0.5em 0.5em ;
 }
 .article-text h1, .article-text h2, .article-text h3 

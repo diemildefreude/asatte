@@ -131,3 +131,27 @@ iframe[src*="youtube"]
 {
     max-width: 100% !important;
 }
+/*~~~~~~~~~~~~~~~~*/
+img[style*="float: left"],
+img[style*="float:left"],
+.mce-preview-object[style*="float: left"],
+.mce-preview-object[style*="float:left"],
+.mce-object[style*="float: left"],
+.mce-object[style*="float:left"]
+{
+    margin: 0 0.5em 0.5em 0 !important;
+}
+img[style*="float: right"],
+img[style*="float:right"],
+.mce-preview-object[style*="float: right"],
+.mce-preview-object[style*="float:right"],
+.mce-object[style*="float: right"],
+.mce-object[style*="float:right"]
+{
+    margin: 0 0 0.5em 0.5em !important;
+}
+h1, h2, h3
+{
+    margin-top: 0.5em !important;
+    margin-bottom: 0.5em !important;
+}
