@@ -24,7 +24,8 @@ function LoadItems({
   headingText = "",
   viewAllLink = "",
   headerClasses= "",
-  emptyMessage= ""
+  emptyMessage= "",
+  pageParam = "page"
 }) 
 {
   const { props } = usePage();
@@ -60,13 +61,15 @@ function LoadItems({
   const onNumberClick = useCallback((pageNum) => {
     if (pageNum !== currentPage) {
       setIsLoading(true);
-      router.get(window.location.pathname, { page: pageNum }, {
+      const params = Object.fromEntries(new URLSearchParams(window.location.search));
+      params[pageParam] = pageNum;
+      router.get(window.location.pathname, params, {
         only: [partialProp],
         preserveState: true,
         preserveScroll: true,
       });
     }
-  }, [currentPage, partialProp]);
+  }, [currentPage, partialProp, pageParam]);
 
   return (
     <div className="items-heading-container">
@@ -79,6 +82,7 @@ function LoadItems({
           totalCount={totalCount}
           currentPage={currentPage}
           onNumberClick={onNumberClick}
+          pageParam={pageParam}
         />
       )}
       {headingText && <h2 className={`centered-content ${headerClasses}`}><Link href={viewAllLink}>{headingText}</Link></h2>}
@@ -102,6 +106,7 @@ function LoadItems({
           totalCount={totalCount}
           currentPage={currentPage}
           onNumberClick={onNumberClick}
+          pageParam={pageParam}
         />
       )}
 

@@ -90,7 +90,13 @@ function AutoloadTilesContainer({
         : normalize(serverPartial);
     const leanInitialDisplayed = initialFromServer.map(toLeanTilePost);
 
-    const initialAreNoMore = (isSearch && !searchTerm) || (isControlled ? sharedPosts.length === 0 : initialFromServer.length === 0);
+    const paginatorSource = (initialPosts && typeof initialPosts.last_page === 'number')
+        ? initialPosts
+        : (serverPartial && typeof serverPartial.last_page === 'number' ? serverPartial : null);
+    const initialAreNoMore =
+        (isSearch && !searchTerm)
+        || (isControlled ? sharedPosts.length === 0 : initialFromServer.length === 0)
+        || (paginatorSource !== null && paginatorSource.current_page >= paginatorSource.last_page);
     const pathname = typeof window !== 'undefined' ? window.location.pathname : new URL(url, 'http://localhost').pathname;
     const rememberKey = `${partialProp}-${pathname}${searchTerm ? '-' + searchTerm : ''}`;
 
@@ -291,7 +297,7 @@ function AutoloadTilesContainer({
                 <p className="centered-content padding-1rem">loading posts...</p>
             ))
         }
-        {loadOnScroll && (areNoMorePosts || isSearch) && postsToDisplay.length > 0 &&
+        {loadOnScroll && areNoMorePosts && postsToDisplay.length > 0 &&
             <div className="centered-content padding-1rem work-tile">
                 <span className="info-text">no more posts to load</span>
             </div>

@@ -1038,15 +1038,19 @@ export const retryOperation = async (fn, retries = 3, delay = 1000, errorMessage
 export function getPostUrl(post, loadIframe=false) 
 {
     if (!post) return '';
+    let postUrl = '';
     if (post.is_news && post.created_at) 
     {
         const date = new Date(post.created_at);
         const yyyy = date.getUTCFullYear();
         const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
         const dd = String(date.getUTCDate()).padStart(2, '0');
-        return `/news/${yyyy}${mm}${dd}/${post.slug}`;
+        postUrl = `/news/${yyyy}${mm}${dd}/${post.slug}`;
     }
-    let postUrl = `/${post.user?.username}/${post.slug}`;
+    else
+    {
+        postUrl = `/${post.user?.username}/${post.slug}`;
+    }
     postUrl = loadIframe ? `${postUrl}?iframe=1` : postUrl;
 
     return postUrl;
