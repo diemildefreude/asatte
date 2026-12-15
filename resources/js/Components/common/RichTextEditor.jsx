@@ -1,6 +1,7 @@
 import { Editor } from '@tinymce/tinymce-react';
 import { useEffect, useRef } from 'react';
 import './RichTextEditor.css';
+import { getVideoEmbedUrl } from '../../utils/helpers';
 
 function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeholder=" ", autoFocus = false, disabled=false }) 
 {
@@ -368,18 +369,19 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
         },
         
         media_url_resolver: (data) => {
-          return new Promise((resolve, reject) => {
-            // 1. Check if the URL is a YouTube Short
-            if (data.url && data.url.includes('youtube.com/shorts/')) {
-              const match = data.url.match(/\/shorts\/([a-zA-Z0-9_-]+)/);
-              if (match && match[1]) {
-                const videoId = match[1];
-                const embedHtml = `<iframe width="560" height="315" src="https://www.youtube.com/embed/${videoId}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-                
-                // Resolve with the HTML embed string
-                resolve({ html: embedHtml });
-                return;
-              }
+          return new Promise((resolve) => {
+            // 1. YouTube (including Shorts/Live), Vimeo, and Dailymotion Converter
+            const videoEmbedUrl = getVideoEmbedUrl(data.url);
+            if (videoEmbedUrl) {
+              const safeSrc = videoEmbedUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+              const title = videoEmbedUrl.includes('youtube.com')
+                ? 'YouTube video player'
+                : videoEmbedUrl.includes('vimeo.com')
+                  ? 'Vimeo video player'
+                  : 'Dailymotion video player';
+              const embedHtml = `<iframe width="560" height="315" src="${safeSrc}" title="${title}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>`;
+              resolve({ html: embedHtml });
+              return;
             }
             
             // 2. Instagram Post/Reel Converter
@@ -407,16 +409,6 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
               const match = data.url.match(/(twitter\.com|x\.com)\/([^/]+)\/status\/(\d+)/);
               if (match && match[3]) {
                 const embedHtml = `<iframe src="https://platform.twitter.com/embed/Tweet.html?id=${match[3]}" width="550" height="600" frameborder="0" scrolling="no" style="max-width: 100%; overflow: hidden;"></iframe>`;
-                resolve({ html: embedHtml });
-                return;
-              }
-            }
-
-            // 4.5 Vimeo Strict 16:9 Converter
-            if (data.url && data.url.includes('vimeo.com/')) {
-              const match = data.url.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
-              if (match && match[1]) {
-                const embedHtml = `<iframe src="https://player.vimeo.com/video/${match[1]}" width="560" height="315" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
                 resolve({ html: embedHtml });
                 return;
               }

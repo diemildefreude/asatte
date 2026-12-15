@@ -653,52 +653,174 @@ export function addImageDragListeners(element, counterRef, handleDrop)
     };        
 }
 
+function parseVideoUrl(url)
+{
+    if (!url || typeof url !== 'string') return null;
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+        return new URL(withProtocol);
+    } catch {
+        return null;
+    }
+}
+
+function parseTimestampToSeconds(value)
+{
+    if (value === null || value === undefined) return null;
+    const str = String(value).trim();
+    if (!str) return null;
+
+    if (/^\d+$/.test(str)) {
+        return parseInt(str, 10);
+    }
+
+    const match = str.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i);
+    if (!match || (!match[1] && !match[2] && !match[3])) {
+        return null;
+    }
+
+    const hours = match[1] ? parseInt(match[1], 10) : 0;
+    const minutes = match[2] ? parseInt(match[2], 10) : 0;
+    const seconds = match[3] ? parseInt(match[3], 10) : 0;
+    return hours * 3600 + minutes * 60 + seconds;
+}
+
+function getHashTimestamp(hash)
+{
+    if (!hash) return null;
+    const match = hash.match(/(?:^#|&)t=([^&]+)/i);
+    return match ? match[1] : null;
+}
+
+function isTruthyParam(value)
+{
+    return value === '1' || value === 'true';
+}
+
 export function getVideoEmbedUrl(url)
 {
     const youTubePatterns = [
         /(?:https?:\/\/)?(?:www\.)?youtu\.be\/([a-zA-Z0-9_-]{11})/, // youtu.be/VIDEO_ID
-        /(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/, // youtube.com/watch?v=VIDEO_ID
-        /(?:https?:\/\/)?(?:www\.)?youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/, // youtube.com/embed/VIDEO_ID
-        /(?:https?:\/\/)?(?:www\.)?youtube\.com\/live\/([a-zA-Z0-9_-]{11})/, // youtube.com/embed/VIDEO_ID
-        /(?:https?:\/\/)?(?:www\.)?youtube\.com\/v\/([a-zA-Z0-9_-]{11})/, // youtube.com/v/VIDEO_ID (older embed)
-        /(?:https?:\/\/)?(?:www\.)?youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/ // youtube.com/shorts/VIDEO_ID
+        /(?:https?:\/\/)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/watch\?(?:.*&)?v=([a-zA-Z0-9_-]{11})/, // youtube.com/watch?v=VIDEO_ID
+        /(?:https?:\/\/)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/embed\/([a-zA-Z0-9_-]{11})/, // youtube.com/embed/VIDEO_ID
+        /(?:https?:\/\/)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/live\/([a-zA-Z0-9_-]{11})/, // youtube.com/live/VIDEO_ID
+        /(?:https?:\/\/)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/v\/([a-zA-Z0-9_-]{11})/, // youtube.com/v/VIDEO_ID (older embed)
+        /(?:https?:\/\/)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/shorts\/([a-zA-Z0-9_-]{11})/ // youtube.com/shorts/VIDEO_ID
     ];
     const vimeoPatterns = [
         /(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(\d{8,11})/, // Standard URL: https://vimeo.com/123456789
         /(?:https?:\/\/)?(?:www\.)?player\.vimeo\.com\/video\/(\d{8,11})/ // Embed URL: https://player.vimeo.com/video/123456789
     ];
     const dailyMotionPatterns = [
-        /(?:https?:\/\/)?(?:www\.)?dailymotion\.com\/video\/([a-zA-Z0-9]{1,18})/, // Standard URL: https://dailymotion.com/video/x123abc
+        /(?:https?:\/\/)?(?:www\.)?dailymotion\.com\/(?:embed\/)?video\/([a-zA-Z0-9]{1,18})/, // Standard or embed URL: https://dailymotion.com/video/x123abc
         /(?:https?:\/\/)?(?:www\.)?dai\.ly\/([a-zA-Z0-9]{1,18})/ // Shortened URL: https://dai.ly/x123abc
     ];
-    const youkuPatterns = [
-        /(?:https?:\/\/)?(?:www\.)?youku\.com\/v_show\/id_([a-zA-Z0-9=]+)/, // Common URL format
-        /(?:https?:\/\/)?(?:v\.youku\.com\/v_show\/id_)?([a-zA-Z0-9=]+)\.html/ // Another common URL format
-    ];
+
+    const parsedInput = parseVideoUrl(url);
+    const inputParams = parsedInput ? parsedInput.searchParams : new URLSearchParams();
+    const inputHash = parsedInput ? parsedInput.hash : '';
 
     let videoId = getVideoId(url, youTubePatterns);
     if (videoId) 
     {
-        return `https://www.youtube.com/embed/${videoId}`;
+        const embedUrl = new URL(`https://www.youtube.com/embed/${videoId}`);
+
+        const startSeconds = parseTimestampToSeconds(
+            inputParams.get('start') ?? inputParams.get('t') ?? getHashTimestamp(inputHash)
+        );
+        if (startSeconds !== null && startSeconds > 0) {
+            embedUrl.searchParams.set('start', String(startSeconds));
+        }
+
+        const endSeconds = parseTimestampToSeconds(inputParams.get('end'));
+        if (endSeconds !== null && endSeconds > 0) {
+            embedUrl.searchParams.set('end', String(endSeconds));
+        }
+
+        const list = inputParams.get('list');
+        if (list && /^[a-zA-Z0-9_-]+$/.test(list)) {
+            embedUrl.searchParams.set('list', list);
+        }
+
+        if (isTruthyParam(inputParams.get('loop'))) {
+            embedUrl.searchParams.set('loop', '1');
+            if (!embedUrl.searchParams.has('list')) {
+                const playlist = inputParams.get('playlist');
+                const validPlaylist = playlist && /^[a-zA-Z0-9_,-]+$/.test(playlist) ? playlist : videoId;
+                embedUrl.searchParams.set('playlist', validPlaylist);
+            }
+        }
+
+        if (isTruthyParam(inputParams.get('mute')) || isTruthyParam(inputParams.get('muted'))) {
+            embedUrl.searchParams.set('mute', '1');
+        }
+
+        if (isTruthyParam(inputParams.get('cc_load_policy'))) {
+            embedUrl.searchParams.set('cc_load_policy', '1');
+        }
+
+        const ccLang = inputParams.get('cc_lang_pref');
+        if (ccLang && /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/.test(ccLang)) {
+            embedUrl.searchParams.set('cc_lang_pref', ccLang);
+        }
+
+        return embedUrl.toString();
     }
 
     videoId = getVideoId(url, vimeoPatterns);
     if (videoId) 
     {
-        return `https://player.vimeo.com/video/${videoId}?transparent=0`;
+        const embedUrl = new URL(`https://player.vimeo.com/video/${videoId}`);
+        embedUrl.searchParams.set('transparent', '0');
+
+        let privacyHash = inputParams.get('h');
+        if (!privacyHash && parsedInput) {
+            const pathHashMatch = parsedInput.pathname.match(/^\/\d{8,11}\/([a-zA-Z0-9]+)/);
+            if (pathHashMatch) {
+                privacyHash = pathHashMatch[1];
+            }
+        }
+        if (privacyHash && /^[a-zA-Z0-9]+$/.test(privacyHash)) {
+            embedUrl.searchParams.set('h', privacyHash);
+        }
+
+        if (isTruthyParam(inputParams.get('loop'))) {
+            embedUrl.searchParams.set('loop', '1');
+        }
+
+        if (isTruthyParam(inputParams.get('muted')) || isTruthyParam(inputParams.get('mute'))) {
+            embedUrl.searchParams.set('muted', '1');
+        }
+
+        const startSeconds = parseTimestampToSeconds(
+            getHashTimestamp(inputHash) ?? inputParams.get('t') ?? inputParams.get('start')
+        );
+        if (startSeconds !== null && startSeconds > 0) {
+            embedUrl.hash = `t=${startSeconds}s`;
+        }
+
+        return embedUrl.toString();
     }
 
     videoId = getVideoId(url, dailyMotionPatterns);
-
     if (videoId) 
     {
-        return `https://www.dailymotion.com/embed/video/${videoId}`;//?autoplay=false`;
-    }
+        const embedUrl = new URL(`https://www.dailymotion.com/embed/video/${videoId}`);
 
-    videoId = getVideoId(url, youkuPatterns);
-    if (videoId) 
-    {
-        return `https://player.youku.com/embed/${videoId}`;
+        const startSeconds = parseTimestampToSeconds(
+            inputParams.get('start') ?? inputParams.get('t') ?? getHashTimestamp(inputHash)
+        );
+        if (startSeconds !== null && startSeconds > 0) {
+            embedUrl.searchParams.set('start', String(startSeconds));
+        }
+
+        if (isTruthyParam(inputParams.get('mute')) || isTruthyParam(inputParams.get('muted'))) {
+            embedUrl.searchParams.set('mute', 'true');
+        }
+
+        return embedUrl.toString();
     }
     
     return "";
