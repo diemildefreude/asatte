@@ -166,10 +166,12 @@ body:not(#tinymce) .embedded-work-tile:not(.is-loaded)
 }
 .embedded-work-tile.is-loaded
 {
-    display: block;
+    display: inline-block;
+    vertical-align: baseline;
+    overflow: hidden;
     width: clamp(240px, 48%, 360px);
     max-width: 100%;
-    margin: 0.75em 0;
+    margin: 0.35em 0.4em 0 0;
 }
 .embedded-work-tile .info-panel
 {
@@ -177,21 +179,26 @@ body:not(#tinymce) .embedded-work-tile:not(.is-loaded)
 }
 .embedded-work-tile.is-loaded.align-left
 {
+    display: block;
     float: left;
     margin: 0 0.75em 0.5em 0;
 }
 .embedded-work-tile.is-loaded.align-right
 {
+    display: block;
     float: right;
     margin: 0 0 0.5em 0.75em;
 }
 .embedded-work-tile.is-loaded.align-center
 {
+    display: block;
     float: none;
+    clear: both;
     margin: 0.75em auto;
 }
 .embedded-work-tile .work-tile
 {
+    display: flow-root;
     width: 100%;
     color: white;
     line-height: 1.5;
@@ -244,8 +251,10 @@ body:not(#tinymce) .embedded-work-tile:not(.is-loaded)
     .embedded-work-tile.is-loaded.align-right,
     .embedded-work-tile.is-loaded.align-center
     {
+        display: inline-block;
         float: none;
+        clear: both;
         width: 100%;
-        margin: 0.75em auto;
+        margin: 0.35em 0 0 0;
     }
 }

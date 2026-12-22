@@ -10,8 +10,10 @@ import WorkTilePicker from './WorkTilePicker';
 import {
     buildEditorTileHtml,
     dehydrateEmbeddedTilesHtml,
+    dehydrateEmbeddedTilesInNode,
     fetchEmbeddedPostsByIds,
     getCachedEmbeddedPost,
+    stripPortaledTileMarkup,
 } from '../../utils/embeddedTiles';
 
 function isFontAwesomeHeadNode(node)
@@ -214,7 +216,7 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
             ['styles fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist blockquote | image media workTile link']
         ,
         font_size_formats: '8pt 10pt 12pt 14pt 16pt 18pt 24pt 36pt 48pt',
-        extended_valid_elements: 'blockquote[class|data-instgrm-permalink|data-instgrm-version|data-instgrm-captioned|data-instgrm-payload-id|data-video-id|cite|data-theme|data-dnt|data-media-max-width],iframe[src|title|width|height|frameborder|allowfullscreen|scrolling|allow|style],div[class|style|data-post-id|data-tile-href|data-tile-title|contenteditable]',
+        extended_valid_elements: 'blockquote[class|data-instgrm-permalink|data-instgrm-version|data-instgrm-captioned|data-instgrm-payload-id|data-video-id|cite|data-theme|data-dnt|data-media-max-width],iframe[src|title|width|height|frameborder|allowfullscreen|scrolling|allow|style],span[class|style|data-post-id|data-tile-href|data-tile-title|contenteditable],div[class|style|data-post-id|data-tile-href|data-tile-title|contenteditable]',
         toolbar_mode: 'wrap',
         mobile: {
             toolbar_mode: 'wrap'
@@ -256,6 +258,35 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
             setIsTilePickerOpen(false);
           });
 
+          // Dehydrate tiles on the cloned DOM BEFORE TinyMCE's HTML5 serializer runs
+          // (otherwise HTML5 parsing would eject block <article>/<div> children out of inline <span> tiles)
+          editor.on('PreProcess', (e) => {
+            if (e.node) {
+              dehydrateEmbeddedTilesInNode(e.node);
+            }
+          });
+
+          // Strip portaled <article class="work-tile"> markup from UndoManager snapshots & pasted HTML too
+          editor.on('BeforeAddUndo', (e) => {
+            if (!e.level) return;
+            if (typeof e.level.content === 'string' && e.level.content.includes('embedded-work-tile')) {
+              e.level.content = stripPortaledTileMarkup(e.level.content);
+            }
+            if (Array.isArray(e.level.fragments)) {
+              e.level.fragments = e.level.fragments.map((frag) =>
+                typeof frag === 'string' && frag.includes('embedded-work-tile')
+                  ? stripPortaledTileMarkup(frag)
+                  : frag
+              );
+            }
+          });
+
+          editor.on('PastePreProcess', (e) => {
+            if (typeof e.content === 'string' && e.content.includes('embedded-work-tile')) {
+              e.content = stripPortaledTileMarkup(e.content);
+            }
+          });
+
           editor.on('GetContent', (e) => {
             if (e.format === 'html' && e.content && e.content.includes('embedded-work-tile')) {
               e.content = dehydrateEmbeddedTilesHtml(e.content);
@@ -293,17 +324,29 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
             }
 
             const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = e.content;
+            tempDiv.innerHTML = stripPortaledTileMarkup(e.content);
 
-            // Prepare embedded work tile blocks as non-editable portal hosts
+            // Prepare embedded work tile blocks as inline non-editable portal hosts
             tempDiv.querySelectorAll('.embedded-work-tile[data-post-id]').forEach((tileEl) => {
-                tileEl.setAttribute('contenteditable', 'false');
+                const postId = tileEl.getAttribute('data-post-id');
                 const fallbackLink = tileEl.querySelector('a:not(.tile-image-link)');
                 const fallbackHref = tileEl.getAttribute('data-tile-href') || fallbackLink?.getAttribute('href') || '';
                 const fallbackTitle = tileEl.getAttribute('data-tile-title') || fallbackLink?.textContent || '';
-                if (fallbackHref) tileEl.setAttribute('data-tile-href', fallbackHref);
-                if (fallbackTitle) tileEl.setAttribute('data-tile-title', fallbackTitle);
-                tileEl.innerHTML = '&nbsp;';
+
+                // Upgrade legacy <div class="embedded-work-tile"> to <span> so tiles can sit inline with text & lists
+                let targetEl = tileEl;
+                if (tileEl.tagName !== 'SPAN') {
+                    const span = document.createElement('span');
+                    span.className = tileEl.className;
+                    span.setAttribute('data-post-id', postId);
+                    tileEl.parentNode?.replaceChild(span, tileEl);
+                    targetEl = span;
+                }
+
+                targetEl.setAttribute('contenteditable', 'false');
+                if (fallbackHref) targetEl.setAttribute('data-tile-href', fallbackHref);
+                if (fallbackTitle) targetEl.setAttribute('data-tile-title', fallbackTitle);
+                targetEl.innerHTML = '&nbsp;';
             });
 
             // Normalize any pasted or loaded <div> blocks into standard <p> paragraphs
@@ -591,8 +634,7 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
                   const existing = editor.formatter.get(formatName) || [];
                   editor.formatter.register(formatName, [
                       {
-                          selector: 'div.embedded-work-tile',
-                          collapsed: false,
+                          selector: '.embedded-work-tile',
                           classes: className,
                           ceFalseOverride: true,
                       },

@@ -2,7 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Tile from './Tile';
 import { sanitizeRichHtml } from '../../utils/helpers';
-import { extractEmbeddedPostIds, fetchEmbeddedPostsByIds } from '../../utils/embeddedTiles';
+import {
+    extractEmbeddedPostIds,
+    fetchEmbeddedPostsByIds,
+    normalizeTileAdjacentWhitespace,
+} from '../../utils/embeddedTiles';
 
 const HtmlContainer = React.memo(function HtmlContainer({ tag: Tag, className, html, containerRef })
 {
@@ -57,6 +61,7 @@ function RichTextContent({ html, className = '', tag = 'div' })
                 }
             });
 
+            normalizeTileAdjacentWhitespace(container);
             setPortalState({ html: sanitizedHtml, mounts: activeMounts });
         });
 
