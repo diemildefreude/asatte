@@ -172,6 +172,11 @@ body:not(#tinymce) .embedded-work-tile:not(.is-loaded)
     width: clamp(240px, 48%, 360px);
     max-width: 100%;
     margin: 0.35em 0.4em 0 0;
+    font-size: 1rem !important;
+}
+.content.touch-device .embedded-work-tile.is-loaded
+{
+    font-size: 1.1rem !important;
 }
 .embedded-work-tile .info-panel
 {
@@ -202,6 +207,8 @@ body:not(#tinymce) .embedded-work-tile:not(.is-loaded)
     width: 100%;
     color: white;
     line-height: 1.5;
+    font-style: normal;
+    font-weight: normal;
     text-align: left;
 }
 .article-text .embedded-work-tile .work-tile div,

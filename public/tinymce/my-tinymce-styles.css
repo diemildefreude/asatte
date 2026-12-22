@@ -185,6 +185,7 @@ h1, h2, h3
     width: clamp(240px, 48%, 360px);
     max-width: 100%;
     margin: 0.35em 0.4em 0 0 !important;
+    font-size: 1rem !important;
     cursor: pointer;
     user-select: none;
     box-sizing: border-box;
@@ -225,6 +226,7 @@ h1, h2, h3
     width: 100%;
     color: white;
     line-height: 1.5;
+    font-style: normal;
     font-weight: normal;
     text-align: left;
     box-sizing: border-box;
