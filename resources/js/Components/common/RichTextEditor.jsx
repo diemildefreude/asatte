@@ -1,13 +1,141 @@
 import { Editor } from '@tinymce/tinymce-react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './RichTextEditor.css';
+import tileCss from './Tile.css?inline';
+import userLinkCss from './UserLink.css?inline';
 import { getVideoEmbedUrl } from '../../utils/helpers';
+import Tile from './Tile';
+import WorkTilePicker from './WorkTilePicker';
+import {
+    buildEditorTileHtml,
+    dehydrateEmbeddedTilesHtml,
+    fetchEmbeddedPostsByIds,
+    getCachedEmbeddedPost,
+} from '../../utils/embeddedTiles';
+
+function isFontAwesomeHeadNode(node)
+{
+    if (!node || node.nodeType !== 1) return false;
+    if (node.tagName === 'LINK') {
+        const href = node.getAttribute('href') || '';
+        return /fontawesome/i.test(href);
+    }
+    if (node.tagName === 'STYLE') {
+        const id = node.getAttribute('id') || '';
+        if (/^fa-/i.test(id) || node.hasAttribute('data-fa')) return true;
+        return /Font Awesome/i.test(node.textContent || '');
+    }
+    return false;
+}
 
 function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeholder=" ", autoFocus = false, disabled=false }) 
 {
     const editorRef = useRef(null);
+    const bookmarkRef = useRef(null);
+    const [isTilePickerOpen, setIsTilePickerOpen] = useState(false);
+    const [editorTileMounts, setEditorTileMounts] = useState([]);
+    const adoptedTileElsRef = useRef(new WeakSet());
+    const elPortalKeyMapRef = useRef(new WeakMap());
+    const portalKeyCounterRef = useRef(0);
+
     const localCssPath = '/tinymce/my-tinymce-styles.css';
     const localScriptSrc = '/tinymce/tinymce.min.js';
+
+    const syncEditorTilePortals = useCallback((editor) => {
+        const doc = editor?.getDoc?.();
+        if (!doc || editor.destroyed) {
+            setEditorTileMounts((prev) => (prev.length === 0 ? prev : []));
+            return;
+        }
+
+        const tileEls = Array.from(doc.querySelectorAll('.embedded-work-tile[data-post-id]'));
+        const idsToFetch = [];
+        const nextMounts = [];
+
+        tileEls.forEach((el) => {
+            el.setAttribute('contenteditable', 'false');
+            const postId = el.getAttribute('data-post-id');
+            if (!postId || !/^\d+$/.test(postId)) return;
+
+            if (!adoptedTileElsRef.current.has(el)) {
+                el.innerHTML = '';
+                adoptedTileElsRef.current.add(el);
+            }
+
+            let portalKey = elPortalKeyMapRef.current.get(el);
+            if (!portalKey) {
+                portalKey = `rte-tile-${++portalKeyCounterRef.current}`;
+                elPortalKeyMapRef.current.set(el, portalKey);
+            }
+
+            const cached = getCachedEmbeddedPost(postId);
+            if (cached === undefined) {
+                idsToFetch.push(postId);
+            }
+
+            nextMounts.push({
+                el,
+                postId,
+                post: cached,
+                fallbackTitle: el.getAttribute('data-tile-title') || '',
+                key: portalKey,
+            });
+        });
+
+        setEditorTileMounts((prev) => {
+            if (
+                prev.length === nextMounts.length &&
+                prev.every((m, i) =>
+                    m.el === nextMounts[i].el &&
+                    m.postId === nextMounts[i].postId &&
+                    m.post === nextMounts[i].post
+                )
+            ) {
+                return prev;
+            }
+            return nextMounts;
+        });
+
+        if (idsToFetch.length > 0) {
+            fetchEmbeddedPostsByIds(idsToFetch).then(() => {
+                if (editorRef.current === editor && !editor.destroyed) {
+                    syncEditorTilePortals(editor);
+                }
+            });
+        }
+    }, []);
+
+    useEffect(() => {
+        if (disabled) {
+            setIsTilePickerOpen(false);
+        }
+    }, [disabled]);
+
+    const handleCloseTilePicker = useCallback(() => {
+        setIsTilePickerOpen(false);
+        editorRef.current?.focus();
+    }, []);
+
+    const handleSelectWorkTile = useCallback((post) => {
+        setIsTilePickerOpen(false);
+        const editor = editorRef.current;
+        if (!editor || !post) return;
+
+        editor.focus();
+        if (bookmarkRef.current) {
+            try {
+                editor.selection.moveToBookmark(bookmarkRef.current);
+            } catch {
+                // Bookmark target no longer exists; insert at current caret
+            }
+            bookmarkRef.current = null;
+        }
+
+        const tileHtml = buildEditorTileHtml(post);
+        editor.insertContent(tileHtml);
+        syncEditorTilePortals(editor);
+    }, [syncEditorTilePortals]);
 
     // Add useEffect to watch for quotedMessage changes
     useEffect(() => 
@@ -44,6 +172,13 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
     }, [quotedMessage, onQuoteApplied]);
 
   return (
+    <div className="rte-editor-shell">
+      {isTilePickerOpen && !disabled && (
+        <WorkTilePicker
+          onSelect={handleSelectWorkTile}
+          onClose={handleCloseTilePicker}
+        />
+      )}
     <Editor
      // 1. Point to the local file in your public folder
       tinymceScriptSrc={localScriptSrc}
@@ -76,10 +211,10 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
         default_link_target: '_blank',
         plugins: 'lists image link media',
         toolbar: disabled ? false : 
-            ['styles fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist blockquote | image media link']
+            ['styles fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist blockquote | image media workTile link']
         ,
         font_size_formats: '8pt 10pt 12pt 14pt 16pt 18pt 24pt 36pt 48pt',
-        extended_valid_elements: 'blockquote[class|data-instgrm-permalink|data-instgrm-version|data-instgrm-captioned|data-instgrm-payload-id|data-video-id|cite|data-theme|data-dnt|data-media-max-width],iframe[src|title|width|height|frameborder|allowfullscreen|scrolling|allow|style]',
+        extended_valid_elements: 'blockquote[class|data-instgrm-permalink|data-instgrm-version|data-instgrm-captioned|data-instgrm-payload-id|data-video-id|cite|data-theme|data-dnt|data-media-max-width],iframe[src|title|width|height|frameborder|allowfullscreen|scrolling|allow|style],div[class|style|data-post-id|data-tile-href|data-tile-title|contenteditable]',
         toolbar_mode: 'wrap',
         mobile: {
             toolbar_mode: 'wrap'
@@ -102,6 +237,36 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
                   }
               }
           }
+
+          editor.ui.registry.addIcon(
+            'work-tile',
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 5C3 4.44772 3.44772 4 4 4H20C20.5523 4 21 4.44772 21 5V19C21 19.5523 20.5523 20 20 20H4C3.44772 20 3 19.5523 3 19V5ZM5 6V14H19V6H5ZM5 16V18H14V16H5Z"/></svg>'
+          );
+
+          editor.ui.registry.addButton('workTile', {
+            icon: 'work-tile',
+            tooltip: 'Insert work tile',
+            onAction: () => {
+              bookmarkRef.current = editor.selection.getBookmark(2, true);
+              setIsTilePickerOpen((prev) => !prev);
+            },
+          });
+
+          editor.on('mousedown', () => {
+            setIsTilePickerOpen(false);
+          });
+
+          editor.on('GetContent', (e) => {
+            if (e.format === 'html' && e.content && e.content.includes('embedded-work-tile')) {
+              e.content = dehydrateEmbeddedTilesHtml(e.content);
+            }
+          });
+
+          const triggerPortalSync = () => syncEditorTilePortals(editor);
+          editor.on('SetContent', triggerPortalSync);
+          editor.on('Undo', triggerPortalSync);
+          editor.on('Redo', triggerPortalSync);
+          editor.on('NodeChange', triggerPortalSync);
 
           editor.on('BeforeSetContent', (e) => {
             if (!e.content) return;
@@ -130,16 +295,29 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = e.content;
 
+            // Prepare embedded work tile blocks as non-editable portal hosts
+            tempDiv.querySelectorAll('.embedded-work-tile[data-post-id]').forEach((tileEl) => {
+                tileEl.setAttribute('contenteditable', 'false');
+                const fallbackLink = tileEl.querySelector('a:not(.tile-image-link)');
+                const fallbackHref = tileEl.getAttribute('data-tile-href') || fallbackLink?.getAttribute('href') || '';
+                const fallbackTitle = tileEl.getAttribute('data-tile-title') || fallbackLink?.textContent || '';
+                if (fallbackHref) tileEl.setAttribute('data-tile-href', fallbackHref);
+                if (fallbackTitle) tileEl.setAttribute('data-tile-title', fallbackTitle);
+                tileEl.innerHTML = '&nbsp;';
+            });
+
             // Normalize any pasted or loaded <div> blocks into standard <p> paragraphs
             const isEmbedOrSpecial = (el) => {
                 if (!el || el.nodeType !== 1) return false;
                 if (el.classList.contains('iframe-container') || 
                     el.classList.contains('iframe-container-container') || 
                     el.classList.contains('mce-preview-object') ||
-                    el.classList.contains('mce-object')) {
+                    el.classList.contains('mce-object') ||
+                    el.classList.contains('embedded-work-tile') ||
+                    el.closest('.embedded-work-tile')) {
                     return true;
                 }
-                if (el.querySelector('iframe, video, table')) {
+                if (el.querySelector('iframe, video, table, .embedded-work-tile')) {
                     return true;
                 }
                 return false;
@@ -240,8 +418,8 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
                   if (clientY > rect.bottom - 10) {
                       let lastEl = body.lastElementChild;
                       
-                      // If the last element is an iframe/image wrapper, append a safe new line
-                      if (lastEl.querySelector('.mce-preview-object, iframe, img') || ['IFRAME', 'IMG', 'VIDEO'].includes(lastEl.nodeName)) {
+                      // If the last element is an iframe/image/tile wrapper, append a safe new line
+                      if (lastEl.querySelector('.mce-preview-object, .embedded-work-tile, iframe, img') || lastEl.classList?.contains('embedded-work-tile') || ['IFRAME', 'IMG', 'VIDEO'].includes(lastEl.nodeName)) {
                           const newP = editor.getDoc().createElement('p');
                           newP.innerHTML = '<br data-mce-bogus="1">';
                           body.appendChild(newP);
@@ -272,7 +450,7 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
                   let currentNode = rng.startContainer;
                   let offset = rng.startOffset;
 
-                  const isEmbedNode = (node) => node && (['IFRAME', 'IMG', 'VIDEO', 'FIGURE'].includes(node.nodeName) || (node.classList && node.classList.contains('mce-preview-object')));
+                  const isEmbedNode = (node) => node && (['IFRAME', 'IMG', 'VIDEO', 'FIGURE'].includes(node.nodeName) || (node.classList && (node.classList.contains('mce-preview-object') || node.classList.contains('embedded-work-tile'))));
 
                   let embedToDelete = null;
                   let wrapperToClean = null;
@@ -327,7 +505,7 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
                               embedToDelete = prevBlock.lastChild;
                               wrapperToClean = prevBlock;
                           } else if (prevBlock.querySelector) {
-                              const embeds = prevBlock.querySelectorAll('iframe, img, video, figure, .mce-preview-object');
+                              const embeds = prevBlock.querySelectorAll('iframe, img, video, figure, .mce-preview-object, .embedded-work-tile');
                               if (embeds.length > 0) {
                                   embedToDelete = embeds[embeds.length - 1];
                                   wrapperToClean = prevBlock;
@@ -352,10 +530,13 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
 
                       editor.dom.remove(embedToDelete);
                       
-                      if (wrapperToClean && wrapperToClean !== embedToDelete && !wrapperToClean.textContent.trim() && !wrapperToClean.querySelector('img, iframe, video')) {
+                      if (wrapperToClean && wrapperToClean !== embedToDelete && !wrapperToClean.textContent.trim() && !wrapperToClean.querySelector('img, iframe, video, .embedded-work-tile')) {
 
                           editor.dom.remove(wrapperToClean);
                       }
+                      editor.undoManager.add();
+                      editor.nodeChanged();
+                      syncEditorTilePortals(editor);
                   }
               }
           };
@@ -365,6 +546,61 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
               const doc = editor.getDoc();
               doc.addEventListener('keydown', handleBackspace, true);
               doc.addEventListener('beforeinput', handleBackspace, true);
+
+              // Inject Tile + UserLink styles and FontAwesome stylesheets into the TinyMCE iframe so real Tile.jsx renders natively
+              if (doc.head && !doc.head.querySelector('style[data-rte-tile-styles]')) {
+                  const styleEl = doc.createElement('style');
+                  styleEl.setAttribute('data-rte-tile-styles', 'true');
+                  styleEl.textContent = `${tileCss}\n${userLinkCss}`;
+                  doc.head.appendChild(styleEl);
+              }
+
+              const syncedFaNodes = new WeakSet();
+              const syncFontAwesomeIntoIframe = () => {
+                  const currentDoc = editor.getDoc();
+                  if (!currentDoc?.head || typeof document === 'undefined') return;
+                  Array.from(document.head.children).forEach((node) => {
+                      if (syncedFaNodes.has(node) || !isFontAwesomeHeadNode(node)) return;
+                      syncedFaNodes.add(node);
+                      currentDoc.head.appendChild(node.cloneNode(true));
+                  });
+              };
+              syncFontAwesomeIntoIframe();
+
+              let headObserver = null;
+              if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.head) {
+                  headObserver = new MutationObserver(syncFontAwesomeIntoIframe);
+                  headObserver.observe(document.head, { childList: true });
+              }
+
+              editor.on('remove', () => {
+                  if (headObserver) {
+                      headObserver.disconnect();
+                      headObserver = null;
+                  }
+                  setEditorTileMounts([]);
+              });
+
+              // Extend TinyMCE's built-in alignment formats so left/center/right work on embedded work tiles
+              const alignMap = {
+                  alignleft: 'align-left',
+                  aligncenter: 'align-center',
+                  alignright: 'align-right',
+              };
+              Object.entries(alignMap).forEach(([formatName, className]) => {
+                  const existing = editor.formatter.get(formatName) || [];
+                  editor.formatter.register(formatName, [
+                      {
+                          selector: 'div.embedded-work-tile',
+                          collapsed: false,
+                          classes: className,
+                          ceFalseOverride: true,
+                      },
+                      ...existing,
+                  ]);
+              });
+
+              syncEditorTilePortals(editor);
           });
         },
         
@@ -456,6 +692,20 @@ function RichTextEditor({ onChange, value, quotedMessage, onQuoteApplied, placeh
 
       }}
     />
+      {editorTileMounts.map((mount) =>
+        createPortal(
+          mount.post ? (
+            <Tile post={mount.post} size="small" />
+          ) : mount.post === null ? (
+            <div className="embedded-tile-status unavailable">post unavailable</div>
+          ) : (
+            <div className="embedded-tile-status loading">{mount.fallbackTitle || 'loading work tile...'}</div>
+          ),
+          mount.el,
+          mount.key
+        )
+      )}
+    </div>
   );
 }
 

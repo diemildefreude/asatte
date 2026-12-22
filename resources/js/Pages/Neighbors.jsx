@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from "react";
 import PageHead from '../Components/layout/PageHead';
 import RichTextEditor from '../Components/common/RichTextEditor';
+import RichTextContent from '../Components/common/RichTextContent';
 import EditButton from '../Components/common/EditButton';
 import Layout from '../Components/layout/Layout';
 import { getErrorMessage, MemberType, processEditorImages, sanitizeRichHtml,
@@ -136,8 +137,8 @@ function Neighbors({ neighbors, status })
                         
                     />  
                     ):(
-                        <div
-                            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(statement) }}
+                        <RichTextContent
+                            html={statement}
                             className="article-text"
                         />
                     )

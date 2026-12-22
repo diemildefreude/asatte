@@ -64,7 +64,7 @@ if (!function_exists('sanitizeRichHtml')) {
   $config->set('HTML.Allowed',
     'p[style|class],br,strong,b,em,i,u,s,strike,sub,sup,blockquote[style|class|data-instgrm-permalink|data-instgrm-version|data-instgrm-captioned|data-instgrm-payload-id],' .
     'ul[style|class],ol[style|class],li[style|class],a[href|title|target|rel],img[src|alt|width|height|title|style|class],' .
-    'h1[style|class],h2[style|class],h3[style|class],h4[style|class],h5[style|class],h6[style|class],span[style|class],div[style|class],' .
+    'h1[style|class],h2[style|class],h3[style|class],h4[style|class],h5[style|class],h6[style|class],span[style|class],div[style|class|data-post-id],' .
     'iframe[src|width|height|frameborder|allowfullscreen|title|class|style|scrolling]'
   );
   
@@ -94,6 +94,9 @@ if (!function_exists('sanitizeRichHtml')) {
   $def->addAttribute('blockquote', 'data-theme', 'Text');
   $def->addAttribute('blockquote', 'data-dnt', 'Text');
   $def->addAttribute('blockquote', 'data-media-max-width', 'Text');
+
+  // Allow embedded work tile post references
+  $def->addAttribute('div', 'data-post-id', 'Text');
 
   $purifier = new \HTMLPurifier($config);
   return $purifier->purify($html);

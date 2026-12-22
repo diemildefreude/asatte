@@ -5,6 +5,7 @@ import PageHead from '../Components/layout/PageHead';
 import ProfileItem from '../Components/common/ProfileItem';
 import AutoloadTilesContainer from '../Components/common/AutoloadTilesContainer';
 import CommentSection from '../Components/common/CommentSection';
+import RichTextContent from '../Components/common/RichTextContent';
 import '../Components/common/Themes.css';
 import './DashboardProfile.css';
 import '../Components/common/RichTextEditor.css';
@@ -199,9 +200,10 @@ function UserProfile({ user: profileUserProp })
                                     <h2>bio</h2>                    
                                 </div>
                             </div>       
-                            <article
+                            <RichTextContent
+                                tag="article"
                                 className="article-text padded"
-                                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(hydrateEditorImagePaths(profileUser.bio, appUrl))}}
+                                html={hydrateEditorImagePaths(profileUser.bio, appUrl)}
                             />                
                         </div>
                     </div>

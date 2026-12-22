@@ -78,4 +78,72 @@ class SearchController extends Controller
             'searchUsers' => $users,
         ]);
     }
+
+    public function postSearch(Request $request)
+    {
+        $searchTerm = trim((string) $request->query('q', ''));
+        if ($searchTerm === '') {
+            return response()->json([]);
+        }
+
+        $likeTerm = "%{$searchTerm}%";
+        $tileColumns = array_map(fn ($column) => "posts.{$column}", Post::TILE_COLUMNS);
+
+        $posts = Post::select($tileColumns)
+            ->join('users', 'posts.user_id', '=', 'users.id')
+            ->with(['user:id,username,avatar,member_type'])
+            ->whereNull('users.profile_hidden_at')
+            ->where('posts.is_private', false)
+            ->where('posts.is_draft', false)
+            ->where('posts.is_hidden_by_admin', false)
+            ->where(function ($q) use ($likeTerm) {
+                $q->where('posts.title', 'LIKE', $likeTerm)
+                    ->orWhere('posts.slug', 'LIKE', $likeTerm)
+                    ->orWhere('users.username', 'LIKE', $likeTerm)
+                    ->orWhere('posts.subtitle', 'LIKE', $likeTerm);
+            })
+            ->orderByRaw(
+                "CASE WHEN posts.title LIKE ? THEN 1 WHEN posts.slug LIKE ? THEN 2 WHEN users.username LIKE ? THEN 3 WHEN posts.subtitle LIKE ? THEN 4 ELSE 5 END ASC",
+                [$likeTerm, $likeTerm, $likeTerm, $likeTerm]
+            )
+            ->orderByDesc('posts.created_at')
+            ->orderByDesc('posts.id')
+            ->limit(8)
+            ->get();
+
+        return response()->json($posts);
+    }
+
+    public function postsByIds(Request $request)
+    {
+        $rawIds = $request->query('ids', '');
+        if (is_array($rawIds)) {
+            $idList = $rawIds;
+        } else {
+            $idList = explode(',', (string) $rawIds);
+        }
+
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $idList),
+            fn ($id) => $id > 0
+        )));
+
+        if (empty($ids)) {
+            return response()->json((object) []);
+        }
+
+        $ids = array_slice($ids, 0, 30);
+
+        $posts = Post::select(Post::TILE_COLUMNS)
+            ->with(['user:id,username,avatar,member_type'])
+            ->whereIn('id', $ids)
+            ->whereHas('user', fn ($q) => $q->whereNull('profile_hidden_at'))
+            ->where('is_private', false)
+            ->where('is_draft', false)
+            ->where('is_hidden_by_admin', false)
+            ->get()
+            ->keyBy('id');
+
+        return response()->json($posts);
+    }
 }

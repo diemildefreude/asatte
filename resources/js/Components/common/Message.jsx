@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, router, usePage } from '@inertiajs/react';
 import "./CommentsNotifications.css";
 import RichTextEditor from "./RichTextEditor";
+import RichTextContent from "./RichTextContent";
 
 function Message({message, onReply=null, onDelete=null, id, parentLocalId=null, 
     currentUrl=null, setConversation=null, quoteText=""})
@@ -105,8 +106,8 @@ function Message({message, onReply=null, onDelete=null, id, parentLocalId=null,
                     quotedMessage={quoteText}
                     resetKey={resetKey}
                 />):(
-                <div
-                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(content) }}
+                <RichTextContent
+                    html={content}
                     className="message-text"
                 />
             )

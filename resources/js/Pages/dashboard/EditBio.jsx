@@ -1,6 +1,7 @@
 import { useForm, usePage, router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import RichTextEditor from '../../Components/common/RichTextEditor';
+import RichTextContent from '../../Components/common/RichTextContent';
 import EditButton from '../../Components/common/EditButton';
 import { dehydrateEditorImagePaths, getErrorMessage, hydrateEditorImagePaths, processEditorImages, sanitizeRichHtml } from '../../utils/helpers';
 
@@ -109,9 +110,9 @@ function EditBio()
                 value={bio}
                 autoFocus={true}
             />):(
-            <div
+            <RichTextContent
                 className='padded article-text'
-                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(bio) }}
+                html={bio}
             />
             )                
             }

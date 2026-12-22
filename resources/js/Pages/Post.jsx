@@ -18,6 +18,7 @@
     import PostInfoBox from '../Components/common/PostInfoBox';
     import WebsiteIframe from '../Components/common/WebsiteIframe';
     import HiddenPostNotice from '../Components/common/HiddenPostNotice';
+    import RichTextContent from '../Components/common/RichTextContent';
 
     function Post({ post, carouselPosts: userPosts = [], allLikers = null })
     {
@@ -327,10 +328,10 @@
                                     )
                                 }
                             </div>
-                            <div className="page-section statement rte-container article-text"
-                                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(hydrateEditorImagePaths(post.statement, appUrl))}}
-                            >
-                            </div>
+                            <RichTextContent
+                                className="page-section statement rte-container article-text"
+                                html={hydrateEditorImagePaths(post.statement, appUrl)}
+                            />
                         </div>
                     </div>     
                     {/* {

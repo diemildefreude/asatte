@@ -34,9 +34,11 @@ body:has(.post.sunset, .public-profile.sunset) .main-info-box, body:has(.post.su
     color: var(--dark-purple);
 }
 body:has(.post.sunset, .public-profile.sunset) .content .user-link span,
-body:has(.post.sunset, .public-profile.sunset) .content .user-link:hover span
+body:has(.post.sunset, .public-profile.sunset) .content .user-link:hover span,
+body:has(.post.sunset, .public-profile.sunset) .work-tile a,
+body:has(.post.sunset, .public-profile.sunset) .work-tile span
 {
-    color: var(--bright-blue);
+    color: var(--bright-blue) !important;
 }
 body:has(.post.sunset, .public-profile.sunset) .main-info-box .user-link span,
 body:has(.post.sunset, .public-profile.sunset) .main-info-box .user-link:hover span
@@ -161,9 +163,11 @@ body:has(.public-profile.bubblegum, .post.bubblegum) .main-info-box a:visited,
 body:has(.public-profile.bubblegum) .main-info-box a span,
 body:has(.public-profile.bubblegum) .main-info-box a i,
 body:has(.public-profile.bubblegum) .main-info-box .button-link:enabled,
-body:has(.post.bubblegum, .public-profile.bubblegum) .user-link:not(.nav-item) span
+body:has(.post.bubblegum, .public-profile.bubblegum) .user-link:not(.nav-item) span,
+body:has(.post.bubblegum, .public-profile.bubblegum) .work-tile a,
+body:has(.post.bubblegum, .public-profile.bubblegum) .work-tile span
 {
-    color: var(--bright-blue);
+    color: var(--bright-blue) !important;
 }
 body:has(.post.bubblegum, .public-profile.bubblegum) .nav-logo-desktop svg
 {
@@ -436,9 +440,10 @@ body:has(.post.noir, .public-profile.noir) .like-button:enabled
     color: var(--grey);
 }
 body:has(.post.noir, .public-profile.noir) .comment .user-link:not(.nav-item) span,
-body:has(.post.noir, .public-profile.noir) .work-tile .user-link:not(.nav-item) span
+body:has(.post.noir, .public-profile.noir) .work-tile a,
+body:has(.post.noir, .public-profile.noir) .work-tile span
 {
-    color: rgb(255, 255, 255);
+    color: rgb(255, 255, 255) !important;
 }
 body:has(.post.noir, .public-profile.noir) span.notice.small.greyed-out
 {

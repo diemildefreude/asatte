@@ -83,7 +83,7 @@ body::before
     padding: 0.2rem 0.4rem !important;
     line-height: 1.6 !important;
 }
-p:not(:last-child), div:not(.iframe-container):not(.iframe-container-container):not(:last-child), blockquote:not(:last-child)
+p:not(:last-child), div:not(.iframe-container):not(.iframe-container-container):not(.embedded-work-tile):not(.embedded-work-tile *):not(:last-child), blockquote:not(:last-child)
 {
     /* line-height: 1.6;   */
     margin: 0 0 1.5em !important;
@@ -154,4 +154,140 @@ h1, h2, h3
 {
     margin-top: 0.5em !important;
     margin-bottom: 0.5em !important;
+}
+/*~~~~~~EMBEDDED WORK TILES~~~~~~*/
+.sr-only
+{
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+.round-image
+{
+    width: 100%;
+    object-fit: cover;
+    object-position: center;
+    aspect-ratio: 1 / 1;
+    border-radius: 100%;
+    display: block;
+}
+.embedded-work-tile
+{
+    display: block;
+    width: clamp(240px, 48%, 360px);
+    max-width: 100%;
+    margin: 0.75em 0 !important;
+    cursor: pointer;
+    user-select: none;
+    box-sizing: border-box;
+    text-align: left;
+}
+.embedded-work-tile *
+{
+    pointer-events: none;
+    box-sizing: border-box;
+}
+.embedded-work-tile[data-mce-selected]
+{
+    outline: 2px solid var(--bright-blue);
+    outline-offset: 1px;
+}
+.embedded-work-tile.align-left
+{
+    float: left;
+    margin: 0 0.75em 0.5em 0 !important;
+}
+.embedded-work-tile.align-right
+{
+    float: right;
+    margin: 0 0 0.5em 0.75em !important;
+}
+.embedded-work-tile.align-center
+{
+    float: none;
+    margin: 0.75em auto !important;
+}
+.embedded-work-tile .work-tile
+{
+    width: 100%;
+    color: white;
+    line-height: normal;
+    font-weight: normal;
+    text-align: left;
+    box-sizing: border-box;
+}
+.embedded-work-tile .work-tile img
+{
+    padding: 0 !important;
+    margin: 0 !important;
+}
+.embedded-work-tile .work-tile .tile-image
+{
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+.embedded-work-tile .work-tile .user-link .round-image
+{
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+    box-sizing: content-box !important;
+}
+.embedded-work-tile .work-tile a,
+.embedded-work-tile .work-tile a:link,
+.embedded-work-tile .work-tile a:visited
+{
+    color: var(--pale-yellow);
+}
+.embedded-work-tile:hover .info-panel,
+.embedded-work-tile[data-mce-selected] .info-panel
+{
+    opacity: 1;
+}
+@media (hover: none)
+{
+    .embedded-work-tile .info-panel
+    {
+        opacity: 1;
+    }
+}
+.embedded-tile-status
+{
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--dark-purple);
+    border: 1px solid var(--grey-yellow);
+    color: var(--pale-yellow);
+    font-size: 0.85em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    text-align: center;
+    box-sizing: border-box;
+}
+.embedded-tile-status.unavailable
+{
+    color: var(--strawberry);
+}
+@media (max-width: 500px)
+{
+    .embedded-work-tile,
+    .embedded-work-tile.align-left,
+    .embedded-work-tile.align-right,
+    .embedded-work-tile.align-center
+    {
+        float: none;
+        width: 100%;
+        margin: 0.75em auto !important;
+    }
 }

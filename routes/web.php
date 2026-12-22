@@ -27,6 +27,8 @@ Route::inertia('/password-change', 'PasswordChange');
 Route::inertia('/password-reset', 'PasswordReset');
 Route::get('/search', [SearchController::class, 'search']);
 Route::get('/api/usersearch/{searchterm}', [UserController::class, 'userSearch']);
+Route::get('/api/postsearch', [SearchController::class, 'postSearch']);
+Route::get('/api/posts/by-ids', [SearchController::class, 'postsByIds']);
 Route::get('/sitemap.xml', [SitemapController::class, 'index']);
 
 // Session-based auth endpoints
