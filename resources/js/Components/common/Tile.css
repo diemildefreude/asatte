@@ -194,7 +194,7 @@ body:not(#tinymce) .embedded-work-tile:not(.is-loaded)
 {
     width: 100%;
     color: white;
-    line-height: normal;
+    line-height: 1.5;
     text-align: left;
 }
 .article-text .embedded-work-tile .work-tile div,
