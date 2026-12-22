@@ -160,7 +160,7 @@
     height: 100%;
 }
 /*~~~~~~EMBEDDED WORK TILES~~~~~~*/
-.embedded-work-tile:not(.is-loaded)
+body:not(#tinymce) .embedded-work-tile:not(.is-loaded)
 {
     display: none;
 }
